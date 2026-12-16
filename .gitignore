@@ -1,0 +1,16 @@
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Editores
+.vscode/
+.idea/
+*.swp
+
+# Node (por si luego metes build tools)
+node_modules/
+npm-debug.log*
+
+# Build
+dist/
+build/

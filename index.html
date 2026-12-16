@@ -3,23 +3,68 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Wyrok</title>
+    <title>WYROK — Compilador C</title>
     <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
     <header>
-        <h1> WYROK </h1>
+        <h1>WYROK</h1>
+        <p class="subtitulo">Compilador de C → RISC-V · MIPS · ARM</p>
     </header>
 
     <main>
-        <p font_titulo>aqui va el juego xd</p>
+        <div class="workspace">
+
+            <!-- Panel de entrada: código C -->
+            <section class="panel entrada">
+                <h2>Código C</h2>
+                <textarea id="codigo-c" spellcheck="false">int a = 5;
+int b = 10;
+int sum = 0;
+int i = 0;
+
+while (i < a) {
+    sum = sum + b;
+    i = i + 1;
+}</textarea>
+
+                <div class="controles">
+                    <div class="control">
+                        <label for="arquitectura">Arquitectura:</label>
+                        <select id="arquitectura">
+                            <option value="riscv">RISC-V</option>
+                            <option value="mips">MIPS</option>
+                            <option value="arm">ARM</option>
+                        </select>
+                    </div>
+                    <button id="btn-compilar" class="btn-principal">▶ Compilar</button>
+                </div>
+            </section>
+
+            <!-- Panel de salida -->
+            <section class="panel salida">
+                <div class="tabs">
+                    <button class="tab activo" data-tab="asm">Salida</button>
+                    <button class="tab" data-tab="vhdl" id="tab-vhdl">ProgramaPkg (VHDL)</button>
+                </div>
+
+                <pre id="salida-asm"  class="salida">// Esperando compilación...</pre>
+                <pre id="salida-vhdl" class="salida oculto">// Esperando compilación...</pre>
+
+                <div class="acciones">
+                    <button id="btn-descargar-asm"  class="btn-secundario" disabled>Descargar .asm</button>
+                    <button id="btn-descargar-vhdl" class="btn-secundario oculto" disabled>Descargar ProgramaPkg.vhd</button>
+                </div>
+            </section>
+
+        </div>
     </main>
 
     <footer>
         Luis Angel Reyes Cruz - 502 B
     </footer>
 
-
-
+    <script src="js/lexer.js"></script>
+    <script src="js/app.js"></script>
 </body>
 </html>
