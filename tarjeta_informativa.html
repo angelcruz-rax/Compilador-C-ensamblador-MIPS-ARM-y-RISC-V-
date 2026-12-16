@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Tarjeta Informativa — Compilador C (RISC-V / MIPS / ARM)</title>
+<style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+        font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+        color: #111827;
+        margin: 0;
+        font-size: 10.5px;
+        line-height: 1.35;
+    }
+    header {
+        border-bottom: 2px solid #1e3a8a;
+        padding-bottom: 6px;
+        margin-bottom: 8px;
+    }
+    h1 {
+        margin: 0;
+        font-size: 17px;
+        color: #1e3a8a;
+    }
+    .sub {
+        font-size: 10px;
+        color: #475569;
+        margin-top: 2px;
+    }
+    .cols {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+    section {
+        margin-bottom: 8px;
+        border: 1px solid #cbd5e1;
+        border-radius: 4px;
+        padding: 6px 8px;
+        background: #f8fafc;
+    }
+    h2 {
+        font-size: 11px;
+        margin: 0 0 4px 0;
+        color: #1e40af;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+    ul { margin: 0; padding-left: 14px; }
+    li { margin-bottom: 2px; }
+    code, .mono {
+        font-family: Consolas, "Courier New", monospace;
+        font-size: 9.8px;
+        background: #e2e8f0;
+        padding: 0 3px;
+        border-radius: 2px;
+    }
+    pre {
+        font-family: Consolas, "Courier New", monospace;
+        font-size: 9.2px;
+        background: #f1f5f9;
+        border: 1px solid #cbd5e1;
+        padding: 4px 6px;
+        margin: 4px 0 0 0;
+        white-space: pre-wrap;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 9.8px;
+    }
+    th, td {
+        border: 1px solid #cbd5e1;
+        padding: 2px 4px;
+        text-align: left;
+    }
+    th { background: #e2e8f0; }
+    footer {
+        margin-top: 6px;
+        border-top: 1px solid #94a3b8;
+        padding-top: 4px;
+        font-size: 9px;
+        color: #475569;
+        display: flex;
+        justify-content: space-between;
+    }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>Compilador Web de C a RISC-V, MIPS y ARM</h1>
+    <div class="sub">Arquitectura de Computadoras · Proyecto final · Universidad Tecnológica de Morelia</div>
+</header>
+
+<div class="cols">
+
+    <div>
+        <section>
+            <h2>Descripción general</h2>
+            <p style="margin:0;">Compilador web desarrollado en JavaScript que traduce un subconjunto de C (<strong>C-Sub v1</strong>) a tres arquitecturas destino: <strong>RISC-V (RV32I acotado)</strong>, <strong>MIPS32</strong> y <strong>ARM32</strong>. Para RISC-V genera además el archivo de memoria <code>ProgramaPkg</code> en VHDL compatible con un procesador segmentado en Active-HDL.</p>
+        </section>
+
+        <section>
+            <h2>Flujo de compilación</h2>
+            <pre>Código C
+  └─ Lexer (tokens)
+      └─ Parser descendente recursivo (AST)
+          └─ Generador de Código 3AC (temporales tN, etiquetas LN)
+              ├─ Back-end RISC-V -> programa.asm + ProgramaPkg.vhd
+              ├─ Back-end MIPS   -> programa_mips.asm
+              └─ Back-end ARM    -> programa_arm.asm</pre>
+            <ul>
+                <li><strong>Front-end compartido:</strong> el código intermedio de 3 direcciones (3AC) es el contrato común entre los tres back-ends.</li>
+                <li><strong>Back-ends independientes:</strong> tablas de encoding, asignación de registros y convenciones propias por arquitectura.</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>Subconjunto de C soportado (C-Sub v1)</h2>
+            <ul>
+                <li><strong>Tipos:</strong> <code>int</code> (32 bits con signo) y <code>void</code> solo para <code>main</code>.</li>
+                <li><strong>Declaraciones:</strong> variables con/sin inicializador y arreglos 1D (<code>int a[N]</code>).</li>
+                <li><strong>Expresiones:</strong> <code>+ - &amp; | ^ &lt;&lt; &gt;&gt;</code>, comparaciones <code>== != &lt; &lt;= &gt; &gt;=</code>, lógicos <code>&amp;&amp; ||</code>, unarios <code>- ! ~</code>, indexación <code>arr[i]</code> y asignaciones <code>= += -= &amp;= |= ^= &lt;&lt;= &gt;&gt;=</code>.</li>
+                <li><strong>Control:</strong> <code>if/else</code>, <code>while</code>, <code>for</code>, <code>break</code>, <code>continue</code>, <code>return</code>.</li>
+                <li><strong>Excluido:</strong> funciones distintas de <code>main</code>, llamadas, punteros, cadenas, <code>printf/scanf</code> y operadores <code>* / %</code> (la ALU no implementa mul/div).</li>
+            </ul>
+        </section>
+    </div>
+
+    <div>
+        <section>
+            <h2>Back-end RISC-V y validación con el procesador</h2>
+            <ul>
+                <li><strong>ISA efectivo (VHDL):</strong> R/I/L/S/B (<code>add</code>..<code>andi</code>, <code>lw</code>, <code>sw</code>, <code>beq</code>..<code>bgeu</code>). Sin <code>jal/jalr</code>, sin <code>lui/auipc</code>.</li>
+                <li><strong>Memoria:</strong> ROM y RAM de 1024 palabras (0x000–0xFFC). Relleno de ROM con <code>nop = 0x00000013</code>.</li>
+                <li><strong>Registros:</strong> <code>x0=0</code>; <code>x28=0xDEADBEEF</code> y <code>x29=0xCAFEBABE</code> constantes de hardware (nunca destino); locales en <code>x8–x27</code>.</li>
+                <li><strong>Saltos B:</strong> offset en bytes estándar RV32I (<code>target - PC</code>), validado contra <code>Extensor</code> y <code>SumadorSalto</code>.</li>
+                <li><strong>Riesgos:</strong> resueltos por hardware (<code>UnidadForwarding</code> + <code>DeteccionEsperas</code>: 1 stall load-use, 2 flushes por salto tomado). El ensamblador no emite nops defensivos.</li>
+                <li><strong>Terminación:</strong> <code>beq x0, x0, 0</code> (bucle infinito).</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>Arquitectura del software</h2>
+            <table>
+                <tr><th>Archivo</th><th>Función</th></tr>
+                <tr><td><code>js/lexer.js</code></td><td>Análisis léxico y ubicación línea/columna</td></tr>
+                <tr><td><code>js/parser.js</code></td><td>Parser recursivo descendente → AST</td></tr>
+                <tr><td><code>js/tac.js</code></td><td>Generación de código intermedio 3AC</td></tr>
+                <tr><td><code>js/backend-riscv.js</code></td><td>Encoding RV32I + <code>ProgramaPkg.vhd</code></td></tr>
+                <tr><td><code>js/backend-mips.js</code></td><td>Traducción a MIPS32 (.asm)</td></tr>
+                <tr><td><code>js/backend-arm.js</code></td><td>Traducción a ARM32 (.asm)</td></tr>
+                <tr><td><code>js/app.js</code></td><td>Interfaz web, orquestación y descargas</td></tr>
+            </table>
+        </section>
+
+        <section>
+            <h2>MIPS32 y ARM32</h2>
+            <ul>
+                <li><strong>MIPS32:</strong> locales en <code>$s0–$s7</code>, temporales en <code>$t0–$t7</code>, spill a <code>.data</code>; terminación con syscall <code>10</code>.</li>
+                <li><strong>ARM32 (ARMv7 GNU as):</strong> locales en <code>r4–r10</code>, temporales en <code>r0–r3</code>, spill a <code>.data</code>; acceso a arreglos indexado escalado (<code>lsl #2</code>); syscall <code>r7=1</code>.</li>
+            </ul>
+        </section>
+    </div>
+
+</div>
+
+<footer>
+    <span>Autor: Luis Angel Reyes Cruz</span>
+    <span>Interfaz web: GitHub Pages · Repositorio: Compilador-C-ensamblador-MIPS-ARM-y-RISC-V-</span>
+</footer>
+
+</body>
+</html>
