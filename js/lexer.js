@@ -1,6 +1,6 @@
 // =============================================================
 // lexer.js — Análisis léxico del subconjunto C-Sub
-// Fase 2 del compilador WYROK
+// Fase 2 del compilador
 //
 // API pública:
 //   window.Lexer.lex(source) → Array<Token>

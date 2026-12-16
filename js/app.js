@@ -1,15 +1,11 @@
 // =============================================================
-// app.js — interacción de la interfaz del compilador WYROK
-// Fase actual: análisis léxico (Lexer).
-// Cuando exista el pipeline completo (Parser → 3AC → Back-end),
-// se reemplaza el cuerpo de "compilar()" por:
-//   const res = window.Compiler.compilar(codigoC, arq);
+// app.js — interfaz del compilador
+// Fase 7: pipeline completo (RISC-V / MIPS / ARM)
 // =============================================================
 
 (function () {
     'use strict';
 
-    // ---- DOM ----
     const textarea      = document.getElementById('codigo-c');
     const selector      = document.getElementById('arquitectura');
     const btnCompilar   = document.getElementById('btn-compilar');
@@ -22,12 +18,10 @@
     const btnDlAsm      = document.getElementById('btn-descargar-asm');
     const btnDlVhdl     = document.getElementById('btn-descargar-vhdl');
 
-    // ---- Estado ----
     let ultimoAsm  = null;
     let ultimoVhdl = null;
     let ultimaArq  = null;
 
-    // ---- Visibilidad de la pestaña VHDL ----
     function actualizarVisibilidadVhdl() {
         const esRiscv = selector.value === 'riscv';
         tabVhdl.classList.toggle('oculto', !esRiscv);
@@ -36,7 +30,6 @@
     }
     selector.addEventListener('change', actualizarVisibilidadVhdl);
 
-    // ---- Pestañas ----
     function activarTab(nombre) {
         const esAsm = nombre === 'asm';
         tabAsm.classList.toggle('activo',  esAsm);
@@ -47,19 +40,18 @@
     tabAsm.addEventListener('click',  () => activarTab('asm'));
     tabVhdl.addEventListener('click', () => activarTab('vhdl'));
 
-    // ---- Helpers de salida ----
-    function mostrarSalida(textoAsm, textoVhdl) {
-        salidaAsm.textContent  = textoAsm;
-        salidaVhdl.textContent = textoVhdl || textoAsm;
+    function mostrarSalida(tAsm, tVhdl) {
+        salidaAsm.textContent  = tAsm;
+        salidaVhdl.textContent = tVhdl || tAsm;
     }
     function mostrarError(msg) {
-        mostrarSalida(`// ERROR: ${msg}`, `-- ERROR: ${msg}`);
+        mostrarSalida(`; ERROR: ${msg}`, `-- ERROR: ${msg}`);
         btnDlAsm.disabled  = true;
         btnDlVhdl.disabled = true;
         ultimoAsm = ultimoVhdl = null;
     }
 
-    // ---- Compilar (fase 2: solo lexer) ----
+    // ---- Compilar ----
     btnCompilar.addEventListener('click', () => {
         const codigoC = textarea.value;
         const arq     = selector.value;
@@ -69,30 +61,49 @@
             return;
         }
 
-        let tokens;
+        let tokens, ast, tac;
+        try { tokens = window.Lexer.lex(codigoC); }
+        catch (e) { mostrarError('Lexer → ' + e.message); return; }
+
+        try { ast = window.Parser.parse(tokens); }
+        catch (e) { mostrarError('Parser → ' + e.message); return; }
+
+        try { tac = window.TAC.generar(ast); }
+        catch (e) { mostrarError('TAC → ' + e.message); return; }
+
         try {
-            tokens = window.Lexer.lex(codigoC);
+            if (arq === 'riscv') {
+                const res = window.BackendRiscv.generar(tac);
+                salidaAsm.textContent  = res.asm;
+                salidaVhdl.textContent = res.vhdl;
+                ultimoAsm  = res.asm;
+                ultimoVhdl = res.vhdl;
+                ultimaArq  = 'riscv';
+                btnDlAsm.disabled  = false;
+                btnDlVhdl.disabled = false;
+            } else if (arq === 'mips') {
+                const res = window.BackendMips.generar(tac);
+                salidaAsm.textContent  = res.asm;
+                salidaVhdl.textContent = '-- MIPS no genera ProgramaPkg (solo RISC-V).';
+                ultimoAsm  = res.asm;
+                ultimoVhdl = null;
+                ultimaArq  = 'mips';
+                btnDlAsm.disabled  = false;
+                btnDlVhdl.disabled = true;
+            } else if (arq === 'arm') {
+                const res = window.BackendArm.generar(tac);
+                salidaAsm.textContent  = res.asm;
+                salidaVhdl.textContent = '-- ARM no genera ProgramaPkg (solo RISC-V).';
+                ultimoAsm  = res.asm;
+                ultimoVhdl = null;
+                ultimaArq  = 'arm';
+                btnDlAsm.disabled  = false;
+                btnDlVhdl.disabled = true;
+            }
+            activarTab('asm');
         } catch (e) {
-            mostrarError('Lexer: ' + e.message);
-            return;
+            mostrarError(`Backend ${arq.toUpperCase()} → ` + e.message);
         }
-
-        const cabecera =
-            `; ============================================\n` +
-            `; WYROK — Fase 1: Análisis Léxico (Lexer)\n` +
-            `; Arquitectura destino: ${arq.toUpperCase()}\n` +
-            `; Tokens generados: ${tokens.length - 1}  (sin contar EOF)\n` +
-            `; ============================================\n\n`;
-
-        const cuerpo = window.Lexer.formatear(tokens);
-        mostrarSalida(cabecera + cuerpo, '-- Fase 1 completada.\n-- El ProgramaPkg se generará cuando el back-end RISC-V esté listo.');
-
-        // Todavía no hay archivos descargables (no hay .asm real ni VHDL)
-        btnDlAsm.disabled  = true;
-        btnDlVhdl.disabled = true;
-        ultimoAsm  = null;
-        ultimoVhdl = null;
-        ultimaArq  = arq;
     });
 
     // ---- Descargas ----
@@ -114,6 +125,5 @@
         if (ultimoVhdl) descargarContenido(ultimoVhdl, 'ProgramaPkg.vhd');
     });
 
-    // ---- Init ----
     actualizarVisibilidadVhdl();
 })();

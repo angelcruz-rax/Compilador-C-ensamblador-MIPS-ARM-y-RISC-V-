@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WYROK — Compilador C</title>
+    <title>Compilador C — RISC-V / MIPS / ARM</title>
     <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
     <header>
-        <h1>WYROK</h1>
+        <h1>Compilador C</h1>
         <p class="subtitulo">Compilador de C → RISC-V · MIPS · ARM</p>
     </header>
 
@@ -65,6 +65,11 @@ while (i < a) {
     </footer>
 
     <script src="js/lexer.js"></script>
+    <script src="js/parser.js"></script>
+    <script src="js/tac.js"></script>
+    <script src="js/backend-riscv.js"></script>
+    <script src="js/backend-mips.js"></script>
+    <script src="js/backend-arm.js"></script>
     <script src="js/app.js"></script>
 </body>
 </html>
